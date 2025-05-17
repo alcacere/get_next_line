@@ -1,20 +1,24 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   get_next_line.c                                    :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: alcacere <alcacere@student.42madrid.c      +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2025/05/15 17:18:56 by alcacere          #+#    #+#             */
+/*   Updated: 2025/05/17 19:58:04 by alcacere         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
 #include "get_next_line.h"
 
+void	ft_free(char **stc);
 char	*to_read(int fd, char *stc);
 char	*new_stc(char *stc);
 char	*set_line(char **stc);
 
-void	ft_free(char **stc)
-{
-	if (*stc == NULL)
-		return ;
-	free(*stc);
-	*stc = NULL;
-}
-
 char	*get_next_line(int fd)
 {
-	char	*line;
+	char		*line;
 	static char	*stc;
 
 	line = NULL;
@@ -22,16 +26,45 @@ char	*get_next_line(int fd)
 		return (ft_free(&stc), NULL);
 	if (stc == NULL || nl_check(stc, '\n') < 0)
 	{
-		stc = to_read(fd, stc);
 		if (stc == NULL)
-			return (NULL);
-		if (stc[0] == '\0')
+			stc = ft_strdup("");
+		stc = to_read(fd, stc);
+		if (stc == NULL || stc[0] == '\0')
 			return (ft_free(&stc), NULL);
 	}
 	line = set_line(&stc);
 	if (line == NULL)
 		return (NULL);
 	return (line);
+}
+
+char	*to_read(int fd, char *stc)
+{
+	char	*buffer;
+	char	*tmp;
+	int		rb;
+
+	if (stc == NULL)
+		return (NULL);
+	buffer = (char *)malloc(sizeof(char) * (BUFFER_SIZE + 1));
+	if (buffer == NULL)
+		return (ft_free(&stc), NULL);
+	rb = 1;
+	while (rb > 0)
+	{
+		rb = read(fd, buffer, BUFFER_SIZE);
+		if (rb < 0)
+			return (ft_free(&buffer), NULL);
+		buffer[rb] = '\0';
+		tmp = stc;
+		stc = ft_strjoin(tmp, buffer);
+		if (stc == NULL)
+			return (ft_free(&tmp), ft_free(&buffer), NULL);
+		ft_free(&tmp);
+		if (nl_check(stc, '\n') >= 0 || rb < BUFFER_SIZE)
+			break ;
+	}
+	return (ft_free(&buffer), stc);
 }
 
 char	*set_line(char **stc)
@@ -45,7 +78,7 @@ char	*set_line(char **stc)
 	if (index >= 0)
 		line = ft_substr(*stc, 0, index + 1);
 	else
-		line = ft_substr(*stc, 0, ft_strlen(*stc)); 
+		line = ft_substr(*stc, 0, ft_strlen(*stc));
 	if (line == NULL)
 		return (ft_free(&(*stc)), NULL);
 	if (index < 0)
@@ -57,73 +90,24 @@ char	*set_line(char **stc)
 	return (line);
 }
 
-char	*to_read(int fd, char *stc)
+void	ft_free(char **stc)
 {
-	char	*buffer;
-	int	rb;
-	char	*tmp;
-
-	buffer = (char *)malloc(BUFFER_SIZE + 1);
-	if (buffer == NULL)
-		return (ft_free(&stc), NULL);
-	rb = 1;
-	while (rb > 0)
-	{
-		rb = read(fd, buffer, BUFFER_SIZE);
-		if (rb < 0)
-			return (ft_free(&buffer), NULL);
-		buffer[rb] = '\0';
-		if (!stc)
-		{
-			stc = ft_strdup("");
-			if (!stc)
-				return (ft_free(&buffer) ,NULL);
-		}
-		tmp = stc;
-		stc = ft_strjoin(tmp, buffer);
-		if (stc == NULL)
-			return (ft_free(&tmp), ft_free(&buffer), NULL);
-		ft_free(&tmp);
-		if (nl_check(stc,'\n') >= 0 || rb < BUFFER_SIZE)
-			break ;
-	}
-	return (ft_free(&buffer), stc);
+	if (*stc == NULL)
+		return ;
+	free(*stc);
+	*stc = NULL;
 }
-
-//char	*new_stc(char *stc)
-//{
-//	ssize_t	index;
 //
-//	index = nl_check(stc, '\n');
-//	if (index < 0)
-//		return (stc = ft_strdup(""), stc);
-//	stc = ft_substr(stc, index + 1, ft_strlen(stc) - (index + 1));
-//	if (stc == NULL)
-//		return (NULL);
-//	return (stc);
+//#include <stdio.h>
+//#include <fcntl.h>
+//int main()
+//{
+//	int fd = open("giant_line.txt", O_RDONLY);
+//	char *line = get_next_line(fd);
+//	printf("line: %s\n", line);
+//	free(line);
+//	line = get_next_line(fd);
+//	printf("line: %s\n", line);
+//	free(line);
+//	close(fd);
 //}
-
-int main ()
-{
-	int fd = open("giant_line.txt", O_RDONLY);
-	char *line = NULL;
-	int i = 0;
-
-	while (1)
-	{
-		line = get_next_line(fd);
-	if (!line)
-		return (printf("\n"), close(fd), 1);
-	printf("line aft gnl: %s", line);
-	//	if (i == 11)
-	//		break ;
-		free(line);
-		i++;
-		if (i == 10)
-			close(fd);
-		//usleep(60000);
-	}
-	free(line);
-	close(fd);
-	return (0);
-}
